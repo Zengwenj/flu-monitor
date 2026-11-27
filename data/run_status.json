@@ -1,27 +1,27 @@
 {
   "schema": 2,
-  "run_id": "20261120T093000-a1687e01",
+  "run_id": "20261127T102310-350efe01",
   "origin": "cloud",
-  "started_at": "2026-11-20T09:30:00+00:00",
-  "finished_at": "2026-11-20T09:31:16+00:00",
+  "started_at": "2026-11-27T10:23:10+00:00",
+  "finished_at": "2026-11-27T10:24:25+00:00",
   "stage": "build",
   "complete": true,
   "sources": {
     "flunet": {
       "status": "ok",
-      "reason": "1022 行"
+      "reason": "1024 行"
     },
     "sentinel": {
       "status": "ok",
-      "reason": "2310 行 / 1139 行"
+      "reason": "2332 行 / 1151 行"
     },
     "flu_south": {
       "status": "ok",
-      "week": "2026W46"
+      "week": "2026W47"
     },
     "flu_north": {
       "status": "ok",
-      "week": "2026W46"
+      "week": "2026W47"
     },
     "heilongjiang_flu": {
       "status": "ok",
@@ -36,11 +36,11 @@
   "compute": {
     "south": {
       "status": "ok",
-      "computed": 202
+      "computed": 203
     },
     "north": {
       "status": "ok",
-      "computed": 202
+      "computed": 203
     },
     "heilongjiang": {
       "status": "ok",
