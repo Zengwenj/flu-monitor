@@ -398,9 +398,9 @@ def nice_axis(maxval: float) -> tuple:
 _HIST_STYLES = {
     0: dict(color="#c0392b", width=2.6, dash="", cap="butt",
             shape="circle", size=5.5, halo=True),
-    1: dict(color="#1f4e79", width=1.6, dash="", cap="butt",
+    1: dict(color="#1f4e79", width=2.0, dash="", cap="butt",
             shape="square", size=7, halo=False),
-    2: dict(color="#4f86b8", width=1.6, dash="6 3", cap="butt",
+    2: dict(color="#4f86b8", width=2.0, dash="6 3", cap="butt",
             shape="diamond", size=7, halo=False),
     3: dict(color="#6b7280", width=2, dash="1 4", cap="round",
             shape="triangle", size=7, halo=False),
@@ -486,7 +486,7 @@ def history_svg(h: dict, area: str = "南方片") -> str:
     if h.get("empty") or not plot:
         return ""
     ay, aw = h["anchor"]
-    W, H, L, R, T, B = 280, 192, 26, 10, 16, 26
+    W, H, L, R, T, B = 520, 240, 30, 14, 18, 30
     pw, ph = W - L - R, H - T - B          # 绘图区 244×150
     base = T + ph
     step, n, top = nice_axis(max(g for y in plot for _, g in y["points"]))
@@ -541,16 +541,36 @@ def history_svg(h: dict, area: str = "南方片") -> str:
             marks.append(_hist_marker(st["shape"], xa, Y(y["anchor_val"]),
                                       st["size"], st["color"], st["halo"]))
 
+    # C1 锚点胶囊：竖虚线旁加「{y}W{w} · {val}」小标签，
+    # 右靠时向左延伸避免越界（复用 right 判定）
+    cap = ""
+    ay_disp = next((y["anchor_disp"] for y in plot
+                    if y["year"] == ay and y["anchor_state"] == "ok"
+                    and y["anchor_disp"]), None)
+    if ay_disp:
+        gv = _esc((ay_disp[0] or "").strip())
+        cap_txt = f"{ay}W{aw} · {gv}"
+        capw = max(34, len(cap_txt) * 7 + 12)
+        capx = xa - capw - 4 if right else xa + 4
+        capy = T + 4
+        cap = (f'<g><rect x="{capx:.1f}" y="{capy}" width="{capw}" height="16" '
+               f'rx="3" fill="#FFF" stroke="#C3D2D7" stroke-width="1"/>'
+               f'<text x="{capx + capw / 2:.1f}" y="{capy + 12}" font-size="12" '
+               f'text-anchor="middle" fill="#3D4E56" '
+               f'font-family="ui-monospace,Consolas,monospace">{cap_txt}</text></g>')
     vals = "；".join(f'{y["year"]}年 {_esc((y["anchor_disp"][0] or "").strip())}'
                      for y in plot if y["anchor_state"] == "ok" and y["anchor_disp"])
     desc = ("横轴为 ISO 周序号 1 至 53，纵轴为 Goldstein 相对强度指数，各年统一。"
             + (f"第{aw}周：{vals}。" if vals else f"第{aw}周：本年无可用数值。")
             + "本年曲线截至最新已收录周，往年为该年已收录周的曲线，均不是预测。")
-    return (f'<svg viewBox="0 0 {W} {H}" style="display:block;width:100%;max-width:{W}px;height:auto" '
+    # REV-02 修复：窄屏时 SVG viewBox 宽 520 不变，但通过 CSS 强制
+    # SVG 元素按 viewBox 原始尺寸渲染（width:520px 而非 100%），
+    # 由 .hist-scroll 容器横向滚动承载，保证 font-size=12 渲染为 ≥10px。
+    return (f'<svg viewBox="0 0 {W} {H}" style="display:block;width:{W}px;max-width:none;height:auto" '
             f'role="img" aria-labelledby="hist-title hist-desc" focusable="false">'
             f'<title id="hist-title">{_esc(area)}流感指数 · 历年同周对比</title>'
             f'<desc id="hist-desc">{desc}</desc>'
-            + "".join(bg + grid + axis + ylab + lines + marks + xlab) + '</svg>')
+            + "".join(bg + grid + axis + ylab + lines + marks + xlab) + cap + '</svg>')
 
 
 def history_table(h: dict, area: str = "南方片") -> str:
@@ -641,7 +661,11 @@ def history_block(model: dict = None, area: str = "南方片", source_label: str
     return (
         f'<div class="hist-sub">{_esc(area)} · Goldstein 相对强度指数（ILI%×流感阳性率）'
         f'· {years} 年 · 按 ISO 周序号对齐</div>'
+        + '<div class="hist-scroll-hint">↔ 左右滑动查看完整曲线与对照表</div>'
+        + '<div class="hist-scroll" tabindex="0" role="region" '
+          f'aria-label="{_esc(area)}历年同周对照图与表，可左右滑动查看">'
         + history_svg(h, area)
+        + '</div>'
         + f'<div class="src hist-note">指数为相对强度（{_esc(area)}哨点口径）· {kind}{band}。</div>'
         + '<div class="src hist-note">横轴为 ISO 周序号 1–53，刻度约对应 1 月初、4 月初、'
           '7 月初、10 月初、年末；纵轴各年统一，低位波动请看下表。</div>'
@@ -762,8 +786,12 @@ def child_block() -> str:
 SETTINGS = [("门急诊", "门急诊"), ("住院", "住院")]
 
 
-def _card(title: str, body: str) -> str:
-    return f'  <div class="card">\n    <h2>{title}</h2>\n    {body}\n  </div>'
+def _card(title: str, body: str, kicker: str = "") -> str:
+    """卡片骨架；kicker 为分区眉标（仅默认页 6 卡传值，查询模板不传）。"""
+    kick = (f'<span class="kicker">{kicker}</span>'
+            if kicker else "")
+    return (f'  <div class="card">\n    <h2>{kick}{title}</h2>\n'
+            f'    {body}\n  </div>')
 
 
 def rank_gap_cause(y, w) -> str:
@@ -961,7 +989,8 @@ a{color:var(--link)}
 .card h2{font-size:13px;font-weight:600;letter-spacing:.02em;color:var(--ink-2);padding-right:44px}
 .card::before{content:counter(card,decimal-leading-zero);position:absolute;top:13px;right:16px;font-family:var(--mono);font-size:12px;color:var(--ink-4);pointer-events:none}
 #default-view,#query-view{counter-reset:card}
-.big{font-size:34px;font-weight:700;color:var(--ink-1);font-variant-numeric:tabular-nums;letter-spacing:-0.02em}
+.big{font-size:34px;font-weight:700;color:var(--ink-1);font-variant-numeric:tabular-nums;letter-spacing:-0.02em;text-wrap:balance}
+.big .unit{text-wrap:pretty}
 .big.nodata{font-size:24px;color:var(--ink-3);font-weight:400;letter-spacing:0}
 .unit{font-size:13px;font-weight:500;color:var(--ink-3);white-space:nowrap}
 .kv{font-size:15px;line-height:1.62;color:var(--ink-1)}
@@ -1078,6 +1107,64 @@ svg text[y="68"]{transform:translateY(10px)}
   .banner{display:none}
   body{background:#fff}
 }
+/* ===== A4.5 第一批：页眉 / 眉标 / 等高 tiles / 历史基线句 / 按钮主次 ===== */
+.hdr{margin:14px 0 6px}
+.hdr-id{min-width:0}
+.hdr-brand{display:flex;align-items:center;gap:7px;
+  font-family:var(--mono);font-size:12px;font-weight:600;
+  letter-spacing:.06em;color:var(--ink-2);margin-bottom:2px}
+.hdr-mark{flex:none;color:var(--brand)}
+.hdr-anchor{font-family:var(--mono);font-size:12px;font-weight:500;
+  color:var(--ink-3);margin-left:10px;white-space:nowrap}
+.hdr-search{margin-top:10px}
+.hdr-search .search{margin:0}
+.search{position:relative}
+#q-list{position:absolute;left:0;right:0;width:auto;z-index:40;
+  margin-top:4px;box-shadow:0 6px 16px rgba(14,27,32,.10)}
+.kicker{display:block;font-family:var(--mono);font-size:12px;
+  font-weight:600;letter-spacing:.08em;color:var(--ink-3);
+  text-transform:uppercase;margin-bottom:1px}
+.hist-b1-row{margin:4px 0 6px}
+.hist-b1{display:inline-block;font-size:13px;line-height:1.55;
+  color:var(--ink-2);background:var(--surface-2);
+  border-left:3px solid var(--brand);padding:5px 10px;border-radius:4px}
+/* B2：卡片纵向 flex + 末尾 .src 沉底；双列 stretch 等高 */
+#default-view > .card{display:flex;flex-direction:column}
+#default-view > .card > .src:last-of-type{margin-top:auto}
+#default-view{align-items:stretch}
+/* B2 tiles：.kv 三格指标块（保留 class=kv 与 <b> 字面，Q10 不受影响） */
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;
+  margin-top:10px}
+.kv > span{display:block;font-size:13px;line-height:1.45;color:var(--ink-2);
+  background:var(--surface-2);border:1px solid var(--hair);
+  border-radius:8px;padding:8px 10px;min-width:0}
+.kv b{display:block;font-size:20px;font-weight:600;
+  font-variant-numeric:tabular-nums;color:var(--ink-1);margin-top:2px}
+@media (max-width:519px){
+  .kv{grid-template-columns:1fr}
+}
+/* A4.5 fix：窄屏 .kv 改两列；周次格横跨整行且 <b> 回内联，
+   「2026年第50周」不再拆成三行 */
+@media (max-width:519px) and (min-width:360px){
+  .kv{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:519px){
+  .kv > span:last-child{grid-column:1/-1}
+  .kv > span:last-child b{display:inline}
+}
+/* D3：#q-go 主按钮、清空/回成都次按钮 */
+#q-go{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+#q-go:hover{background:#0A6273}
+#q-go:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+#q-clear,#q-home{background:var(--surface);color:var(--ink-2)}
+#q-clear:hover,#q-home:hover{background:var(--surface-2)}
+#q-clear[disabled],#q-home[disabled],#q-go[disabled]{opacity:.55;cursor:not-allowed}
+@media (min-width:900px){
+  .hdr{display:flex;align-items:flex-end;justify-content:space-between;
+    gap:24px;margin:18px 0 10px}
+  .hdr-id{flex:1 1 auto;min-width:0}
+  .hdr-search{flex:0 1 420px;width:420px;max-width:44%;margin-top:0}
+}
 """
 
 PAGE_TPL = """<!DOCTYPE html>
@@ -1161,9 +1248,23 @@ PAGE_TPL = """<!DOCTYPE html>
 </head>
 <body>
 <div class="wrap">
-  <h1>{h1}</h1>
-  <div class="sub">{sub}</div>
-{searchbox}
+  <header class="hdr">
+    <div class="hdr-id">
+      <div class="hdr-brand">
+        <svg class="hdr-mark" viewBox="0 0 24 24" width="22" height="22"
+             aria-hidden="true" focusable="false" fill="none"
+             stroke="currentColor" stroke-width="1.8"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 12h4l2.4-7 4 14 2.4-7H22"/>
+          <circle cx="19" cy="12" r="1.8" fill="currentColor" stroke="none"/>
+        </svg>
+        <span>FluMonitor · 呼吸道传染病监测</span>
+      </div>
+      <h1>{h1}<span class="hdr-anchor">{hdr_anchor}</span></h1>
+      <div class="sub">{sub}</div>
+    </div>
+    <div class="hdr-search">{searchbox}</div>
+  </header>
 <div id="default-view">
   {run_banner}
   {banner}
@@ -1172,6 +1273,7 @@ PAGE_TPL = """<!DOCTYPE html>
 {templates}
   <div class="foot">
 {foot}
+    <p class="q-ver">目录版本：民政部 2025 年末 + CC0 areacodes（含 dmfw 补录 1 条）</p>
     页面生成时间：{gen} · 数据以官方发布为准。
   </div>
 </div>
@@ -1183,10 +1285,61 @@ PAGE_TPL = """<!DOCTYPE html>
 """
 
 
-def flu_body_html(flu: dict) -> str:
+def _b1_hist_line(flu: dict, hist) -> str:
+    """B1：南方片卡的「较近 N 年同周均值」句。
+
+    全部条件满足才输出百分比（design §3.3）：
+      1. 当前锚周 state=="ok" 且 goldstein_index 为有效数；
+      2. 历史有效年数 >=2（anchor_val 非 None）；
+      3. 历史均值 >0（零基线显示不可比，不算百分比）。
+    边界：anchor_bad 不输出；历史 conflict/None 跳过；合法零值不判缺失。
+    """
+    if not hist or hist.get("empty"):
+        return ""
+    if flu.get("state") != "ok" or flu.get("anchor_bad"):
+        return ""
+    try:
+        cur = float(str(flu.get("goldstein_index", "")).strip())
+    except (TypeError, ValueError):
+        return ""
+    # REV-01 修复：排除锚年，只取其前三年（history_data 返回锚年+前三年，
+    # 原实现误把当前年计入均值，百分比与标注年份不一致）。
+    anchor_year = (hist.get("anchor") or [None])[0]
+    vals = []
+    for y in hist.get("years", []):
+        if y.get("anchor_val") is None:
+            continue
+        if anchor_year is not None and y.get("year") == anchor_year:
+            continue
+        try:
+            vals.append((y["year"], float(y["anchor_val"])))
+        except (TypeError, ValueError):
+            pass
+    if len(vals) < 2:
+        return '<span class="hist-b1">往年同周可比数据不足</span>'
+    # 设计 §3.3「近 3 年同周均值」：只取最近 3 个有效历史年再算均值
+    recent = vals[-3:]
+    n = len(recent)
+    yrs = f"{recent[0][0]}–{recent[-1][0]}" if n > 1 else f"{recent[0][0]}"
+    mean = sum(v for _, v in recent) / n
+    if mean <= 0:
+        return '<span class="hist-b1">往年同周基线为零，不可比</span>'
+    if cur <= 0:
+        return (f'<span class="hist-b1">较近 {n} 年（{yrs}）同周均值 '
+                f'{mean:g} · 本周 {cur:g} · 低于基线</span>')
+    diff_pct = (mean - cur) / mean * 100
+    if diff_pct >= 0:
+        return (f'<span class="hist-b1">较近 {n} 年（{yrs}）同周均值'
+                f'低约 {diff_pct:.0f}%</span>')
+    return (f'<span class="hist-b1">较近 {n} 年（{yrs}）同周均值'
+            f'高约 {-diff_pct:.0f}%</span>')
+
+
+def flu_body_html(flu: dict, history=None) -> str:
     """流感卡正文（S4-B01/B02）：动态内容全转义、URL 白名单、无效周次计数上屏。
 
     A2：字段名与来源文案由 flu_block 的 ili_field/pos_field/source_label 参数化。
+    B1：history 为 history_data(views["flu_south_view"]) 输出，仅南方片卡传入。
     """
     ili_f = flu.get("ili_field") or "south_ili_pct"
     pos_f = flu.get("pos_field") or "south_flu_positive_pct"
@@ -1205,9 +1358,13 @@ def flu_body_html(flu: dict) -> str:
     <div class="meta"><span class="tag">{_esc(flu.get('line',''))}</span><span class="tag">{_esc(flu.get('mom',''))}</span>{note}</div>
     <div class="src">来源：{_esc(src_label)} {link}</div>"""
     if flu["state"] == "ok":
+        b1 = _b1_hist_line(flu, history) if history is not None else ""
+        b1_html = (f'<div class="hist-b1-row">{b1}</div>'
+                   if b1 else "")
         return f"""
     <div class="eyebrow">GOLDSTEIN · { _esc(flu.get('iso_year','')) }W{ _esc(flu.get('iso_week','')) }</div>
     <div class="big">{_esc(flu.get('goldstein_index',''))}<span class="unit"> Goldstein 指数（相对强度）</span></div>
+    {b1_html}
     <div class="kv">
       <span>ILI% <b>{_esc(flu.get(ili_f,''))}%</b></span>
       <span>流感阳性率 <b>{_esc(flu.get(pos_f,''))}%</b></span>
@@ -1303,6 +1460,16 @@ CARD_TITLES = {
 }
 
 
+CARD_KICKERS = {
+    "sc": "MONTHLY · CHENGDU",
+    "flu_south": "WEEKLY · SOUTH",
+    "hist_south": "HISTORICAL · SOUTH",
+    "rank": "WEEKLY · NATIONAL",
+    "trend": "TREND · 3 PATHOGENS",
+    "child": "WEEKLY · PEDIATRIC",
+}
+
+
 def _build_cards(views: dict):
     """按卡片键生成正文；视图一次构建复用（搜索版：默认页与查询模板共用）。
 
@@ -1310,8 +1477,13 @@ def _build_cards(views: dict):
     （display-proposal §5c：无数据不建卡）。
     """
     out = {}
+    # B1：南方片卡带历年同周基线，供 flu_body_html 渲染「较近 N 年同周均值…」句。
+    # history_data 由 build_flu_view 的 {weeks, anchor, invalid_week_rows} 生成，
+    # 不是 flu_block 的输出键——必须显式调用（见 design §3.3）。
+    south_hist = history_data(views["flu_south_view"])
     for key in ("flu_south", "flu_north", "flu_hlj"):
-        out[key] = flu_body_html(views["flu_" + key.split("_")[1]])
+        hist = south_hist if key == "flu_south" else None
+        out[key] = flu_body_html(views["flu_" + key.split("_")[1]], hist)
     out["sc"] = _sc_body(sichuan_block())
     out["hist_south"] = history_block(views["flu_south_view"], area="南方片")
     drop = set()
@@ -1712,7 +1884,7 @@ SEARCH_JS = ("<script>" + r"""
     goBtn.disabled = false;
     clearBtn.disabled = false;
     homeBtn.disabled = false;
-    say("已就绪：目录共 " + units.length + " 个单位，输入省市名称开始查询（页面不联网）。");
+    say("目录共 " + units.length + " 个单位 · 输入省市名查询");
   }
 
   try {
@@ -1747,7 +1919,7 @@ def _search_scaffold() -> str:
     <div class="q-row">
       <input id="q" type="text" role="combobox" aria-expanded="false"
              aria-controls="q-list" aria-autocomplete="list" autocomplete="off"
-             placeholder="输入省市名称，如：哈尔滨 / 广东 / 重庆" disabled>
+             placeholder="输入省市名称，如 哈尔滨" disabled>
       <div class="q-btns">
         <button type="button" id="q-go" class="q-btn" disabled>查询</button>
         <button type="button" id="q-clear" class="q-btn" disabled>清空</button>
@@ -1756,7 +1928,6 @@ def _search_scaffold() -> str:
     </div>
     <ul id="q-list" role="listbox" aria-label="候选地区" hidden></ul>
     <div id="q-status" class="q-status" role="status" aria-live="polite">搜索组件加载中…若本提示未消失，说明内联脚本未完成初始化，搜索暂不可用；下方成都默认数据不受影响。</div>
-    <p class="q-ver">目录版本：民政部 2025 年末 + CC0 areacodes（含 dmfw 补录 1 条）</p>
     <div id="query-view" hidden></div>
     <noscript><div class="q-status">浏览器脚本不可用：仅显示成都默认内容；
       查询功能需启用 JavaScript（数据已内嵌本页，不联网）。</div></noscript>
@@ -1943,12 +2114,16 @@ def render(opts=None) -> None:
     stage.mkdir(parents=True)
     try:
         default_cards = "\n".join(
-            _card(CARD_TITLES[k], cards[k])
+            _card(CARD_TITLES[k], cards[k], CARD_KICKERS.get(k, ""))
             for k in ("sc", "flu_south", "hist_south", "rank", "trend", "child")
             if k not in available)
+        ay, aw = views["flu_south_view"]["anchor"] or (None, None)
+        hdr_anchor = (f"南方片 {ay}W{aw}" if ay and aw
+                      else "南方片 · 锚周未知")
         html = PAGE_TPL.format(
             title=_esc("成都 · 呼吸道防护参考"),
             h1=_esc("成都 · 呼吸道防护参考"),
+            hdr_anchor=_esc(hdr_anchor),
             sub=_esc("分块证据 · 各自口径 · 不合成总分"),
             searchbox=_search_scaffold(),
             run_banner=run_banner(local=opts.get("local", False),

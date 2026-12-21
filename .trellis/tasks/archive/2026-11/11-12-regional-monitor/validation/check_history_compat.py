@@ -526,7 +526,7 @@ class G(unittest.TestCase):
         rows = [row(y, w, 4, 10, 40) for y in (2025,) for w in (1, 52)]
         rows += [row(2026, w, 4, 10, 40) for w in range(1, 45)]
         svg = m.history_svg(m.history_data(m.build_flu_view(rows)))
-        self.assertIn("viewBox=\"0 0 280 192\"", svg)
+        self.assertIn("viewBox=\"0 0 520 240\"", svg)
 
     def test_02_scale_algorithm(self):
         m = cur()
