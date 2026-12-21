@@ -1,6 +1,6 @@
 # 交接文档（Handoff）
 
-> 写于 2026-11-09（M4b 收官）；更新于 2026-11-16（A1a/A1b/A2 完成上线）；更新于 2026-11-17（A4 界面美化完成上线）；**更新于 2026-11-17（B 组五项技术债清零，见 §5）**；更新于 2026-12-21（数据同步到 2026W50；黑龙江官网停服见 §5-C；四川 2026-11/12 月已补录，`update_sichuan` 支持 `--url` / `--ai-read`；新增已知坑 §6 14–15）。用于**另开会话继续遗留可选项目**。
+> 写于 2026-11-09（M4b 收官）；更新于 2026-11-16（A1a/A1b/A2 完成上线）；更新于 2026-11-17（A4 界面美化完成上线）；**更新于 2026-11-17（B 组五项技术债清零，见 §5）**；更新于 2026-12-21（数据同步到 2026W50；黑龙江官网停服见 §5-C；四川 2026-11/12 月已补录，四川录入常态化为 AI 读图代录（D19 修订）；周更部分失败改为红灯（D20）；新增已知坑 §6 14–15）。用于**另开会话继续遗留可选项目**。
 > 读者：接手的新会话（AI）+ 你本人。读完这份 + `CONTEXT.md` 就能接上，不需要读全部历史。
 
 ---
@@ -16,12 +16,12 @@
 | 本地 | `D:\FluMonitor` |
 | 最新提交 | A4 提交后以 `git log` 为准（2026-12-21 四川补录与脚本修复推送后，本地 = 远程） |
 | 状态 | M0–M4 全部完成；**A1a / A1b / A2 / A4 界面美化 + B 组五项技术债 均已完成上线**（各走完整评审链，见 §7）；A3 支原体专题已取消（2026-11-17）；余项 = §5「小项②」真机验收（等用户）+ **黑龙江停服回补（等官网恢复，§5-C）** + §6 已知坑 |
-| 自动化 | GitHub Actions 每周五北京 10:00：单写者锁管线（六源抓取→指数→构建→状态落盘）→ 隔离发布目录 `site_publish/` 只部署验证过的首页 → bot 回写 data/ |
+| 自动化 | GitHub Actions 每周五北京 10:00：单写者锁管线（六源抓取→指数→构建→状态落盘）→ 隔离发布目录 `site_publish/` 只部署验证过的首页 → bot 回写 data/ → 任一源失败则 run 标红（降级页照常部署，D20） |
 | 手动部署 | `gh workflow run weekly.yml --repo Zengwenj/flu-monitor --ref main`（约 90 秒；含 workflow_dispatch） |
 
 ## 2. 快速上手（新会话必读顺序）
 
-1. `CONTEXT.md` — 术语表 + D1–D19 决策（**最重要，约束红线都在这**）
+1. `CONTEXT.md` — 术语表 + D1–D20 决策（**最重要，约束红线都在这**）
 2. 本文档 §4–§6
 3. `docs/design.md` — 数据源与拼合逻辑
 4. `README.md` — 使用说明（已更新为搜索单页口径）
@@ -49,7 +49,7 @@ src/data_io.py           原子写（.tmp_writes 临时→fsync→os.replace）
 src/run_pipeline.py      管线编排：锁/超时/状态聚合/site_ready 门/隔离发布 site_publish
 src/build_site.py        单页渲染：成都默认六卡 + 搜索框（内联 JS 仅本地候选/消歧/切换）+ 12 槽位模板 + CSS_THEME 主题层（{css} 注入，A4）
 src/write_run_status.py  v2 状态（schema 2，按源/目标分状态；缺键=未知不默认成功）
-src/update_sichuan.py    四川月度手动录入（D19 不变）；漏录往期：update_sichuan.bat --url 文章链接（bat 原样转发参数）；AI 代录（须用户当次明确授权）：加 --ai-read，不弹图、confirmed_by 如实记为 AI读图（2026-12-21 四川 11/12 月即如此补录）。图片正则已兼容 jpg（12 月文章是 jpg，旧正则解析出 0 张图）
+src/update_sichuan.py    四川月度录入：常规由 AI 读图代录（D19 修订，2026-12-21）——两步：update_sichuan.bat --ai-read [--url 文章链接] 只下载图并打印路径 → AI 读图 → 加 --level <等级> 再跑即写入并询问推送；confirmed_by 如实记为 AI读图。不带参数双击 = 人工录入（弹图、输等级）。图片正则已兼容 jpg（12 月文章是 jpg，旧正则解析出 0 张图）
 run_local.bat            本地一键（走 run_pipeline --local）
 
 data/  （行数截至 2026-12-21）flu_south.csv(206行 2023W1起) flu_north.csv(206行) heilongjiang_flu.csv(42行 至2026W45)
@@ -67,7 +67,8 @@ site/  生成物（不进 git）；site_publish/ 同（.gitignore）
 | **D15** | 哨点表1 只有**全国**数值；表2/3 只有前三名**名称**——"南方片分病原数值"不存在，不得伪造 |
 | **D17** | 箭头仅较上周；指数标"相对强度"；南方片基线不得混全国 FluNet |
 | **D12** | CSV 权威；改值必须留痕 changes.log（tab 5 列）；失败行永不写 CSV |
-| **D19** | 四川分级本地手动；云端 workflow 禁多模态/API |
+| **D19** | 四川分级本地录入（2026-12-21 修订：常规由 AI 读图代录，`--ai-read` + `--level`，记录标 AI读图）；云端 workflow 禁多模态/API |
+| **D20** | 周更部分失败 = run 标红（2026-12-21）；降级页照常部署、data/ 照常回写；失败步必须是 workflow 最后一步 |
 | 诚实性 | 缺数据不显 0、旧数据不标最新、"本工具未取得"≠"官方未发布"（后者需可复核证据） |
 | **搜索版边界** | 成都默认；查询无当地数据→"本工具未取得"+省级/片区/全国分层参考；省级参考必须标"非该市实测"；重庆**只放官方入口链接**（版权方禁止转载）；不猜片区映射（unknown 显式）；不得恢复固定五页导航（用户 2026-11-14 已否决） |
 | **单写者锁** | `.tmp_pipeline/lock`：死锁/活锁一律拒绝并提示**人工删除**（删前停所有写者）；--force-unlock 不自动删锁；独立抓取 CLI 不与管线并发 |
@@ -101,7 +102,7 @@ site/  生成物（不进 git）；site_publish/ 同（.gitignore）
 ### C 外部限制（不可改，页面已诚实标注）
 成都无市级周度数据 / 黑龙江非每周发布（42+1+54 对账口径）/ 重庆版权只链接 / 多病原历史仅 2 年 / 境外连通性可能变化
 
-- **黑龙江官网停服改造（2026-12-04 起抓取失败；2026-12-21 实测）**：https://www.hljcdc.org/ 只剩公告「网站升级改造通知」（因我中心网站正在升级改造，期间网站暂停访问），列表页 `pc/index.php?c=zixun&a=index&id=120` 返回 404。12-04 / 12-11 / 12-18 三次周更 `heilongjiang_flu`、`heilongjiang_sentinel` 均为 `failed`（证据在 `data/run_status.json` 的 `sources` 与 Actions 日志；`changes.log` 无记录），数据停在 2026W45，线上两张黑龙江卡标「本轮获取：失败 · 下方为最近一次成功数据」。**恢复后回补**：先跑 `python -X utf8 src/fetch_heilongjiang.py`（最新一期）冒烟——改版后列表页结构可能变（`LIST_URL` / `LIST_ITEM`）——再 `--backfill` 补 B1 缺周；B2 缺周只能 `--write-url` 逐篇补（需人工确认）。
+- **黑龙江官网停服改造（2026-12-04 起抓取失败；2026-12-21 实测）**：https://www.hljcdc.org/ 只剩公告「网站升级改造通知」（因我中心网站正在升级改造，期间网站暂停访问），列表页 `pc/index.php?c=zixun&a=index&id=120` 返回 404。12-04 / 12-11 / 12-18 三次周更 `heilongjiang_flu`、`heilongjiang_sentinel` 均为 `failed`（证据在 `data/run_status.json` 的 `sources` 与 Actions 日志；`changes.log` 无记录），数据停在 2026W45，线上两张黑龙江卡标「本轮获取：失败 · 下方为最近一次成功数据」。**恢复后回补**：先跑 `python -X utf8 src/fetch_heilongjiang.py`（最新一期）冒烟——改版后列表页结构可能变（`LIST_URL` / `LIST_ITEM`）——再 `--backfill` 补 B1 缺周；B2 缺周只能 `--write-url` 逐篇补（需人工确认）。2026-12-21 手动触发两次周更（上线四川 12 月值、验证 D20 红灯），黑龙江两源仍 `failed`；新 workflow 下 run 标红而 Commit data / Upload / Deploy 三步均 success（D20 按设计生效，见 §6-14）。黑龙江恢复前，每周五的周更 run 都会是红的，属已知、无需处理。
 
 ## 6. 已知坑（新会话最容易踩）
 
@@ -118,7 +119,7 @@ site/  生成物（不进 git）；site_publish/ 同（.gitignore）
 11. **旧套件**：`check_history_compat.py`/`check_regional.py` 在单页时代有 19 条五页入口断言预期失败——逐 ID 去向见 `11-12-regional-monitor/validation/history-case-map.md`（保留 111/等效 13/恢复 3/废弃 11），勿当门禁整体跑
 12. **视觉回归工具链（A4 遗产，在 `.tmp_a4/`，未进 git）**：headless Chrome `--window-size` 有约 500px 下限，测窄屏必须走同源 iframe（probe_narrow.py/probe_style.py 的做法）+ `--allow-file-access-from-files`；截图同样先落 560 宽再用 PIL 裁切（**Windows 上 PIL 必须 `with Image.open(...)` 关句柄再 replace，否则 WinError 32**）；SVG 文本对比度要读 computed `fill` 不是 `color`（probe_style.py 已实现 + `--selftest` 自检）；GLM 模型不能读图，视觉判断派 observer（2026-12-21 实测例外：GLM-5.4 经 `read` 可原生读图，长图先裁切放大再读；`update_sichuan --ai-read` 代录即靠它）。若 `.tmp_a4/` 已清理，工具按 validation/v9-fix-record.md §8 的描述可重建
 13. **A4 后 build_site.py 结构**：CSS 主题在模块级常量 `CSS_THEME`（原始字符串），经 PAGE_TPL 的 `{css}` 占位注入——**新增样式改 CSS_THEME，勿在 PAGE_TPL 里写双花括号**；桌面栅格 `.card:has()` 按**内容签名**定位（adv=四川/kv=南方片/hist-tbl=历年/rank=排行/trendrow=趋势/childg=儿童），卡 div 本身不能加类（Q10 按字面切块）
-14. **Actions 周更 run 绿灯 ≠ 全源成功**：某源失败时管线 `exit=1`，仍生成并部署降级页，run 只多一条 warning（`Warn on partial failure`）；`Fail on pipeline error` 的条件只有 `site_ready != 'true'`（`.github/workflows/weekly.yml` L97 注释写「部分失败时让 run 显示为失败」，与 L99 条件不一致；要不要改成部分失败也红灯，待用户定）。**核查数据新鲜度读 `data/run_status.json` 的 `sources`**（每源 ok/failed + 周次或失败原因），别只看绿灯（2026-12-21 查出黑龙江已连败 3 周，期间 run 全绿）
+14. **Actions 周更红灯 ≠ 没上线**（D20，2026-12-21 用户决定）：任一源失败（管线 `exit=1`）时 run 就显示失败——`Fail on pipeline error` 的条件是 `site_ready != 'true' || pipeline_exit != '0'`，且**固定是最后一步**，所以 data/ 回写、降级页上传与部署照常完成；把它挪到前面，红灯就会变成"没部署"。看到红灯先读 `data/run_status.json` 的 `sources`（每源 ok/failed + 周次或失败原因）定位是哪源。改动前相反（部分失败只给 warning、run 全绿）：黑龙江 2026-12-04 停服起连败 3 周没人发现。`pipeline_exit=0` 且 `site_ready=true` 才会绿
 15. **含中文的 bat 必须 CRLF 行尾**：本机代码页 65001；UTF-8 + LF 的 bat 被 cmd 解析错位，轻则夹 `'…' is not recognized` 报错串，重则**无限卡死**（2026-12-21 实测：`run_local.bat` 卡死、`update_sichuan.bat` 报错串；同一文件改 CRLF 即正常）。`update_sichuan.bat`、`run_local.bat` 的工作副本均已改 CRLF（2026-12-21，用户批准；`run_local.bat` 改后在隔离副本用真实管线实测跑通）。仓库里存的是 LF，靠本机 `core.autocrlf=true` 在检出时转成 CRLF——换机器或用编辑器/脚本重写 bat 后，先确认行尾仍是 CRLF
 
 ## 7. 工作流程约定（用户明确要求的门，勿跳）
@@ -145,10 +146,11 @@ site/  生成物（不进 git）；site_publish/ 同（.gitignore）
 
 ## 9. 不要做的事
 
-- 不要推翻 D14/D15/D17/D12/D19（要改先改 `CONTEXT.md` 并说明理由）
+- 不要推翻 D14/D15/D17/D12/D19/D20（要改先改 `CONTEXT.md` 并说明理由）
 - 不要改已验证的解析与写入守卫（除非任务就是改它，且带回归验证：A1a 77 项 / A2 56 项套件在归档 validation/ 下）
 - 不要恢复五页导航或改搜索交互契约（多候选必须显式选中；清空不动结果；缺模板/脚本故障必须恢复成都默认）
 - 不要提交 `site/`、`site_publish/`、`.tmp_*`（版权/体积）
 - 不要手工改 `data/*.csv` 不留痕
 - 不要在云端 workflow 加多模态/API（D19）
+- 不要挪动或删掉 workflow 末步 `Fail on pipeline error`（D20：红灯靠它；挪到前面会让红灯变成"没部署"）
 - 不要绕过单写者锁并发跑管线；删锁前先确认没有写者在跑

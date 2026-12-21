@@ -26,7 +26,7 @@ Managed by Trellis. Edits outside this block are preserved; edits inside may be 
 
 ## 接手先读（权威度从高到低）
 
-1. `CONTEXT.md` — 术语表 + D1–D19 全部已确认决策
+1. `CONTEXT.md` — 术语表 + D1–D20 全部已确认决策
 2. `docs/handoff.md` — 项目状态、代码地图、**约束红线（§4）**、已知坑（§6）、遗留项 A1–A4
 3. `docs/design.md` — 数据源与"南方片/全国/四川"三层拼合逻辑
 
@@ -36,18 +36,21 @@ Managed by Trellis. Edits outside this block are preserved; edits inside may be 
 
 ```bat
 run_local.bat                              :: 一键：三源抓取→算指数→build --local→打开页面（写 data/，不 push）
-update_sichuan.bat                         :: 四川月度半自动录入（交互式，人工确认等级后可选 push）
+update_sichuan.bat                         :: 四川月度录入（AI 代录 = 常规做法）第 1 步：只下载等级图并打印路径 → AI 读成都表盘
+update_sichuan.bat --ai-read --level III    :: 第 2 步：按读图结论写入并询问推送（补录往期两步都加 --url 文章链接）；不带参数双击 = 人工录入
 python -X utf8 src/build_site.py --local   :: 本地构建必带 --local
 ```
 
 - 本地跑任何 `src/*.py` 都要 `python -X utf8`（中文编码）；bat 已固定 anaconda 的 python 绝对路径，缺则回退 PATH。
 - 忘带 `--local` 会误读云端 bot 回写的 `data/run_status.json`，导致横幅误报/漏报。
+- **四川月度录入是常规任务（D19 修订，用户 2026-12-21 授权常态化）**：用户说"录四川"就照做，不必再问——① `update_sichuan.bat --ai-read` 取图（首页只列最近几期，补录往期两步都加 `--url 文章链接`）② 用 `read` 看第 1 张图：长图先裁切放大最上面的"成都市（代表平原地区）"表盘，指针落在哪个色带就是几级 ③ `update_sichuan.bat --ai-read --level <等级>`，推送提问喂 `y`（被拒就先 `git pull --rebase` 再 push）④ 向用户报告等级、文章日期、图片路径，供其事后核对。记录由脚本如实标 `AI读图`；读不准就不写，改请用户双击 bat 人工录。
 - 抓取脚本 CLI 模式：
   - `fetch_sentinel.py`：无参=最新一期 ｜ `--backfill`=全历史限速回补 ｜ `<文章URL>`=解析打印不写 CSV（抽验用） ｜ `--write-url <url> [周次]` ｜ `--merge <url>`
   - `fetch_flu_south.py`：无参=最新一期 ｜ `<文章URL>`=抽验打印不写 CSV。`--backfill` **未实现**（遗留项 A1，约 150 期 PDF）
 - **无测试套件、无 lint 配置**。验证方式 = 实际跑脚本 + 核对生成的 CSV 行数/页面内容。
 - 本地推云前**先 `git pull`**：Actions bot 每周五回写 data/，直接 push 会非快进被拒；境内 push 偶发 `Connection reset`，重试即通。
 - Pages 部署失败先查仓库 Settings → Pages → Source 是否为 "GitHub Actions"（artifact 部署依赖它，这不是代码 bug）。
+- Actions run 显示失败 ≠ 没上线（D20，2026-12-21 起）：任一源失败 run 就标红，但降级页照常部署、data/ 照常回写；读 `data/run_status.json` 的 `sources` 找失败源。
 
 ## 管线契约（违反即为错误实施）
 
@@ -55,7 +58,8 @@ python -X utf8 src/build_site.py --local   :: 本地构建必带 --local
 - **D15** 哨点周报表1 只有**全国**阳性率数值，表2/3 只有前三名**名称**——"南方片分病原阳性率数值"官方不存在，不得伪造。
 - **D17** 环比箭头仅表"较上周"（非 vs 往年）；指数标"相对强度"；南方片历史基线不得用全国 FluNet 混算。
 - **D12** `data/*.csv` 是权威存储（用户用 Excel 核对）；手工改值必须留痕 `data/changes.log`；`site/` 是生成物（已 gitignore，勿提交）。
-- **D19** 四川分级 = 本地月度手动录入；**云端 workflow 禁止加多模态/API 调用**。
+- **D19** 四川分级 = 本地月度录入，常规由 AI 读图代录（`--ai-read` + `--level`，记录如实标 `AI读图`，做法见"常用命令"）；**云端 workflow 禁止加多模态/API 调用**。
+- **D20** 周更部分失败 = run 标红，但降级页照常部署、data/ 照常回写；失败步必须留在 workflow 最后一步。
 - 诚实性：缺数据不显 0、旧数据不标最新、官方分级缺失不默认绿。
 - 写入守卫（除非任务就是改它，且带回归验证）：`fetch_sentinel` r3 当周 22 行完整才覆盖旧行；`fetch_flu_south` 成功才覆盖、失败永不覆盖成功周。
 - `build_site` 纯内联（方式 A）：禁止 fetch/外部 JS/图表库（本地 file:// 必须能打开）；`<a href>` 指向官方来源的链接是允许的。
