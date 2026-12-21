@@ -8,7 +8,8 @@
 
 用法：双击 update_sichuan.bat，或 python src/update_sichuan.py
 补录往期：update_sichuan.bat --url <文章链接>（首页只列最近几期，漏录的月份用这个）
-AI 代录：加 --ai-read（须用户明确授权）：不弹图，等级由 AI 读图后输入，confirmed_by 如实记为 AI读图
+AI 代录（两步）：update_sichuan.bat --ai-read [--url 文章链接] 只下载图并打印路径 → AI 读图
+          → 加 --level <等级> 再跑一遍即写入并询问推送。不弹图，confirmed_by 如实记为 AI读图
 """
 import csv
 import re
@@ -110,8 +111,13 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="四川流感指数月度半自动录入")
     ap.add_argument("--url", help="指定文章链接（补录往期用；缺省=首页最新一期）")
     ap.add_argument("--ai-read", action="store_true",
-                    help="AI 读图代录（须用户明确授权）：不弹图，确认方式如实记为 AI读图")
+                    help="AI 读图代录（须用户明确授权）：不弹图，确认方式如实记为 AI读图；"
+                         "不带 --level 时只下载图片并打印路径（两步走的第 1 步）")
+    ap.add_argument("--level", type=str.upper, choices=list(LEVEL_NAME),
+                    help="配合 --ai-read：读图后直接给等级（I/II/III/IV/V），不再交互提问（第 2 步）")
     a = ap.parse_args()
+    if a.level and not a.ai_read:  # 否则 AI 判定的等级会被记成"人工"
+        ap.error("--level 须与 --ai-read 同用")
     if a.url:  # 补录往期：首页只列最近几期，漏录的月份靠链接指定
         url, title = a.url, ""
         print(f"指定文章:\n  {url}")
@@ -130,19 +136,27 @@ def main() -> None:
         raise RuntimeError("文章无图片（版式可能变化）")
     if a.ai_read:  # 代录：图由 AI 自己读，不往用户桌面弹窗
         print(f"图片已存 {IMG_DIR}/（--ai-read 不弹图；第1张：多图版=成都/平原，单长图含全部区域）")
+        if not a.level:  # 第 1 步只取图；AI 读完后带 --level 跑第 2 步才写入
+            print(f"\n请读这张图：{saved[0]}")
+            print("读完后执行第 2 步：update_sichuan.bat --ai-read "
+                  f"{'--url ' + a.url + ' ' if a.url else ''}--level <I/II/III/IV/V>")
+            return
     else:
         print(f"图片已存 {IMG_DIR}/，正在打开（多图版第1张=成都/平原；单长图含全部区域）…")
         import os
         os.startfile(str(saved[0]))  # 只开第一张：多图版即成都，单长图版含全部区域
     if len(saved) > 1:
         print(f"（共 {len(saved)} 张，其余在 {IMG_DIR}/ 可手动打开核对）")
-    print("\n请看图输入成都（代表平原地区）的等级：")
-    print("  V=低水平活动  IV=活跃期  III=较高水平活动  II=高水平活动  I=极高水平活动")
-    while True:
-        lv = input("等级 (I/II/III/IV/V): ").strip().upper()
-        if lv in LEVEL_NAME:
-            break
-        print("无效输入，请输 I / II / III / IV / V")
+    if a.level:  # --ai-read 第 2 步：等级是 AI 读图后用 --level 给的
+        lv = a.level
+    else:
+        print("\n请看图输入成都（代表平原地区）的等级：")
+        print("  V=低水平活动  IV=活跃期  III=较高水平活动  II=高水平活动  I=极高水平活动")
+        while True:
+            lv = input("等级 (I/II/III/IV/V): ").strip().upper()
+            if lv in LEVEL_NAME:
+                break
+            print("无效输入，请输 I / II / III / IV / V")
     confirmed_by, note = "人工", "update_sichuan 半自动录入（用户亲看图输入）"
     if a.ai_read:  # 如实记录：等级是 AI 读图判定的，不是用户亲看图输入
         confirmed_by = "AI读图"
