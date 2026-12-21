@@ -1,6 +1,6 @@
 # 交接文档（Handoff）
 
-> 写于 2026-11-09（M4b 收官）；更新于 2026-11-16（A1a/A1b/A2 完成上线）；更新于 2026-11-17（A4 界面美化完成上线）；**更新于 2026-11-17（B 组五项技术债清零，见 §5）**。用于**另开会话继续遗留可选项目**。
+> 写于 2026-11-09（M4b 收官）；更新于 2026-11-16（A1a/A1b/A2 完成上线）；更新于 2026-11-17（A4 界面美化完成上线）；**更新于 2026-11-17（B 组五项技术债清零，见 §5）**；更新于 2026-12-21（数据同步到 2026W50；黑龙江官网停服见 §5-C；四川 2026-11/12 月已补录，`update_sichuan` 支持 `--url` / `--ai-read`；新增已知坑 §6 14–15）。用于**另开会话继续遗留可选项目**。
 > 读者：接手的新会话（AI）+ 你本人。读完这份 + `CONTEXT.md` 就能接上，不需要读全部历史。
 
 ---
@@ -14,8 +14,8 @@
 | 线上 | https://zengwenj.github.io/flu-monitor/ |
 | 仓库 | https://github.com/Zengwenj/flu-monitor （public，main） |
 | 本地 | `D:\FluMonitor` |
-| 最新提交 | A4 提交后以 `git log` 为准（2026-11-17，本地 = 远程，工作树干净） |
-| 状态 | M0–M4 全部完成；**A1a / A1b / A2 / A4 界面美化 + B 组五项技术债 均已完成上线**（各走完整评审链，见 §7）；A3 支原体专题已取消（2026-11-17）；余项仅剩 §5「小项②」真机验收（等用户）+ §6 已知坑 |
+| 最新提交 | A4 提交后以 `git log` 为准（2026-12-21 四川补录与脚本修复推送后，本地 = 远程） |
+| 状态 | M0–M4 全部完成；**A1a / A1b / A2 / A4 界面美化 + B 组五项技术债 均已完成上线**（各走完整评审链，见 §7）；A3 支原体专题已取消（2026-11-17）；余项 = §5「小项②」真机验收（等用户）+ **黑龙江停服回补（等官网恢复，§5-C）** + §6 已知坑 |
 | 自动化 | GitHub Actions 每周五北京 10:00：单写者锁管线（六源抓取→指数→构建→状态落盘）→ 隔离发布目录 `site_publish/` 只部署验证过的首页 → bot 回写 data/ |
 | 手动部署 | `gh workflow run weekly.yml --repo Zengwenj/flu-monitor --ref main`（约 90 秒；含 workflow_dispatch） |
 
@@ -49,13 +49,13 @@ src/data_io.py           原子写（.tmp_writes 临时→fsync→os.replace）
 src/run_pipeline.py      管线编排：锁/超时/状态聚合/site_ready 门/隔离发布 site_publish
 src/build_site.py        单页渲染：成都默认六卡 + 搜索框（内联 JS 仅本地候选/消歧/切换）+ 12 槽位模板 + CSS_THEME 主题层（{css} 注入，A4）
 src/write_run_status.py  v2 状态（schema 2，按源/目标分状态；缺键=未知不默认成功）
-src/update_sichuan.py    四川月度手动录入（D19 不变）
+src/update_sichuan.py    四川月度手动录入（D19 不变）；漏录往期：update_sichuan.bat --url 文章链接（bat 原样转发参数）；AI 代录（须用户当次明确授权）：加 --ai-read，不弹图、confirmed_by 如实记为 AI读图（2026-12-21 四川 11/12 月即如此补录）。图片正则已兼容 jpg（12 月文章是 jpg，旧正则解析出 0 张图）
 run_local.bat            本地一键（走 run_pipeline --local）
 
-data/  flu_south.csv(201行 2023W1起) flu_north.csv(201行) heilongjiang_flu.csv(42行)
+data/  （行数截至 2026-12-21）flu_south.csv(206行 2023W1起) flu_north.csv(206行) heilongjiang_flu.csv(42行 至2026W45)
        heilongjiang_sentinel.csv(7行) locations.csv(400) location_product_map.csv(400)
-       sentinel_national_rates.csv(2288行) sentinel_rank.csv(1128行) flunet_china.csv(1022行)
-       sichuan_monthly.csv changes.log（tab 5 列契约） run_status.json
+       sentinel_national_rates.csv(2398行) sentinel_rank.csv(1187行) flunet_china.csv(1027行)
+       sichuan_monthly.csv(3行 至2026-12) changes.log（tab 5 列契约） run_status.json
 site/  生成物（不进 git）；site_publish/ 同（.gitignore）
 ```
 
@@ -101,6 +101,8 @@ site/  生成物（不进 git）；site_publish/ 同（.gitignore）
 ### C 外部限制（不可改，页面已诚实标注）
 成都无市级周度数据 / 黑龙江非每周发布（42+1+54 对账口径）/ 重庆版权只链接 / 多病原历史仅 2 年 / 境外连通性可能变化
 
+- **黑龙江官网停服改造（2026-12-04 起抓取失败；2026-12-21 实测）**：https://www.hljcdc.org/ 只剩公告「网站升级改造通知」（因我中心网站正在升级改造，期间网站暂停访问），列表页 `pc/index.php?c=zixun&a=index&id=120` 返回 404。12-04 / 12-11 / 12-18 三次周更 `heilongjiang_flu`、`heilongjiang_sentinel` 均为 `failed`（证据在 `data/run_status.json` 的 `sources` 与 Actions 日志；`changes.log` 无记录），数据停在 2026W45，线上两张黑龙江卡标「本轮获取：失败 · 下方为最近一次成功数据」。**恢复后回补**：先跑 `python -X utf8 src/fetch_heilongjiang.py`（最新一期）冒烟——改版后列表页结构可能变（`LIST_URL` / `LIST_ITEM`）——再 `--backfill` 补 B1 缺周；B2 缺周只能 `--write-url` 逐篇补（需人工确认）。
+
 ## 6. 已知坑（新会话最容易踩）
 
 1. **pdftotext 跨平台**：Windows 用 anaconda 绝对路径，Linux 用 `shutil.which`——已实现勿回退
@@ -114,8 +116,10 @@ site/  生成物（不进 git）；site_publish/ 同（.gitignore）
 9. **pwsh 环境**：heredoc 不支持、内联 python 中文引号必炸 → **一律先写脚本文件再跑**；日志重定向用 `python -u`；多关键字检索用 python 脚本（`|` 会被当参数）
 10. **离线检查**：只查加载型外部资源；`<a href>` 官方链接允许
 11. **旧套件**：`check_history_compat.py`/`check_regional.py` 在单页时代有 19 条五页入口断言预期失败——逐 ID 去向见 `11-12-regional-monitor/validation/history-case-map.md`（保留 111/等效 13/恢复 3/废弃 11），勿当门禁整体跑
-12. **视觉回归工具链（A4 遗产，在 `.tmp_a4/`，未进 git）**：headless Chrome `--window-size` 有约 500px 下限，测窄屏必须走同源 iframe（probe_narrow.py/probe_style.py 的做法）+ `--allow-file-access-from-files`；截图同样先落 560 宽再用 PIL 裁切（**Windows 上 PIL 必须 `with Image.open(...)` 关句柄再 replace，否则 WinError 32**）；SVG 文本对比度要读 computed `fill` 不是 `color`（probe_style.py 已实现 + `--selftest` 自检）；GLM 模型不能读图，视觉判断派 observer。若 `.tmp_a4/` 已清理，工具按 validation/v9-fix-record.md §8 的描述可重建
+12. **视觉回归工具链（A4 遗产，在 `.tmp_a4/`，未进 git）**：headless Chrome `--window-size` 有约 500px 下限，测窄屏必须走同源 iframe（probe_narrow.py/probe_style.py 的做法）+ `--allow-file-access-from-files`；截图同样先落 560 宽再用 PIL 裁切（**Windows 上 PIL 必须 `with Image.open(...)` 关句柄再 replace，否则 WinError 32**）；SVG 文本对比度要读 computed `fill` 不是 `color`（probe_style.py 已实现 + `--selftest` 自检）；GLM 模型不能读图，视觉判断派 observer（2026-12-21 实测例外：GLM-5.4 经 `read` 可原生读图，长图先裁切放大再读；`update_sichuan --ai-read` 代录即靠它）。若 `.tmp_a4/` 已清理，工具按 validation/v9-fix-record.md §8 的描述可重建
 13. **A4 后 build_site.py 结构**：CSS 主题在模块级常量 `CSS_THEME`（原始字符串），经 PAGE_TPL 的 `{css}` 占位注入——**新增样式改 CSS_THEME，勿在 PAGE_TPL 里写双花括号**；桌面栅格 `.card:has()` 按**内容签名**定位（adv=四川/kv=南方片/hist-tbl=历年/rank=排行/trendrow=趋势/childg=儿童），卡 div 本身不能加类（Q10 按字面切块）
+14. **Actions 周更 run 绿灯 ≠ 全源成功**：某源失败时管线 `exit=1`，仍生成并部署降级页，run 只多一条 warning（`Warn on partial failure`）；`Fail on pipeline error` 的条件只有 `site_ready != 'true'`（`.github/workflows/weekly.yml` L97 注释写「部分失败时让 run 显示为失败」，与 L99 条件不一致；要不要改成部分失败也红灯，待用户定）。**核查数据新鲜度读 `data/run_status.json` 的 `sources`**（每源 ok/failed + 周次或失败原因），别只看绿灯（2026-12-21 查出黑龙江已连败 3 周，期间 run 全绿）
+15. **含中文的 bat 必须 CRLF 行尾**：本机代码页 65001；UTF-8 + LF 的 bat 被 cmd 解析错位，轻则夹 `'…' is not recognized` 报错串，重则**无限卡死**（2026-12-21 实测：`run_local.bat` 卡死、`update_sichuan.bat` 报错串；同一文件改 CRLF 即正常）。`update_sichuan.bat`、`run_local.bat` 的工作副本均已改 CRLF（2026-12-21，用户批准；`run_local.bat` 改后在隔离副本用真实管线实测跑通）。仓库里存的是 LF，靠本机 `core.autocrlf=true` 在检出时转成 CRLF——换机器或用编辑器/脚本重写 bat 后，先确认行尾仍是 CRLF
 
 ## 7. 工作流程约定（用户明确要求的门，勿跳）
 
