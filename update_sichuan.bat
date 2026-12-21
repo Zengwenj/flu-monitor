@@ -5,5 +5,6 @@ cd /d "%~dp0"
 set PY=C:/Users/zengw/anaconda3/python.exe
 if not exist "%PY%" set PY=python
 
-"%PY%" -X utf8 src\update_sichuan.py
+rem 补录往期：update_sichuan.bat --url 文章链接（参数原样转发给脚本）
+"%PY%" -X utf8 src\update_sichuan.py %*
 pause
