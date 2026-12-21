@@ -1,3 +1,4 @@
 year,month,region,level,level_name,source_url,source_pubdate,fetched_at,confirmed_by,note
 2026,10,平原,IV,活跃期,https://www.sccdc.cn/Article/View?id=39436,2026-10-19,2026-11-09T15:55:41,人工,update_sichuan 半自动录入（用户亲看图输入）
 2026,11,平原,IV,活跃期,https://www.sccdc.cn/Article/View?id=39682,2026-11-19,2026-12-21T10:57:52,AI读图,update_sichuan --ai-read 代录：等级由 AI 读图判定（用户授权），未经人工逐张复核
+2026,12,平原,III,较高水平活动,https://www.sccdc.cn/Article/View?id=39853,2026-12-09,2026-12-21T10:58:35,AI读图,update_sichuan --ai-read 代录：等级由 AI 读图判定（用户授权），未经人工逐张复核
