@@ -88,15 +88,14 @@ jobs:
         if: steps.outcome.outputs.site_ready == 'true'
         uses: actions/deploy-pages@v5
 
-      # 部分失败（exit=1）：仍部署降级页面，但显式告警，不让绿色掩盖数据缺口
-      - name: Warn on partial failure
-        if: steps.outcome.outputs.site_ready == 'true' && steps.outcome.outputs.pipeline_exit != '0'
-        run: |
-          echo "::warning::部分数据源失败（pipeline_exit=${{ steps.outcome.outputs.pipeline_exit }}），已部署诚实降级页面"
-
-      # 部分失败时让 run 显示为失败，但保留已完成的提交与部署（不掩盖问题）
+      # 管线退出码非 0 就让 run 显示为失败（2026-12-21 用户决定：部分失败也红灯，不再只给 warning）。
+      # 本步必须放在最后：data/ 回写、降级页上传与部署在前面已完成，红灯不影响它们。
       - name: Fail on pipeline error
-        if: steps.outcome.outputs.site_ready != 'true'
+        if: steps.outcome.outputs.site_ready != 'true' || steps.outcome.outputs.pipeline_exit != '0'
         run: |
-          echo "::error::构建未通过校验（pipeline_exit=${{ steps.outcome.outputs.pipeline_exit }}），已跳过上传与部署"
+          if [ "${{ steps.outcome.outputs.site_ready }}" = "true" ]; then
+            echo "::error::部分数据源失败（pipeline_exit=${{ steps.outcome.outputs.pipeline_exit }}），已部署诚实降级页面并回写 data/；失败源见 data/run_status.json 的 sources"
+          else
+            echo "::error::构建未通过校验（pipeline_exit=${{ steps.outcome.outputs.pipeline_exit }}），已跳过上传与部署"
+          fi
           exit 1
