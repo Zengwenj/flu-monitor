@@ -74,7 +74,7 @@ python -X utf8 src/build_site.py --local   :: 本地构建必带 --local
 
 ## 工作流程（用户明确要求的门，勿跳）
 
-缺口分析（计划前）→ design.md + implement.md 成稿 → 成稿评审（REJECT 必须修订后复审）→ **用户批准（独立于评审，不可替代）** → 主会话直接实施（抓取调试需现场迭代，勿全盘委派）→ 独立只读复核 → 汇报 + 分两笔提交（docs / feat）+ push。
+缺口分析（计划前）→ design.md + implement.md 成稿 → 成稿评审（BLOCKED 必须修订后复审；遵守全局 REVIEW-PROTOCOL review-2）→ **用户批准（独立于评审，不可替代；确认卡须明示本批包含/拆出项与执行模式）** → **按全局路由交 `@implementor` 协调实施**（UI/CSS 视觉交互改由 `@implementor` 派 `@designer` 主导并补齐默认态+交互态截图供 `@observer` 核验；仅针对外部数据源的临时现场抓取调试，经用户在批准卡确认后可由主会话现场迭代）→ 独立只读复核（`@oracle`，任何 `VERIFY-REQUIRED` / `PASS-PENDING-VERIFY` 必须实测关闭或向用户显式申报未验证风险）→ 汇报（附可核对 sessionID/命令证据）+ 分两笔提交（docs / feat）+ push。
 （ZCode 中对应 metis / momus / trellis-check；OpenCode 会话用可用的审查角色/子代理执行同等的门。历史证据：每站评审都抓到过真实阻塞项，这套门不是形式。）
 
 ## 协作约定

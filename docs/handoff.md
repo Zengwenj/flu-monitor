@@ -127,10 +127,10 @@ site/  生成物（不进 git）；site_publish/ 同（.gitignore）
 ```
 缺口分析（gap-analyst）
   → design.md + implement.md 成稿（冻结快照 plan-freeze-rN.md + SHA-256 + 依赖 hash）
-  → plan-critic 正式评审（REJECT/BLOCKED 必须修订后复审；轮次协议见 REVIEW-PROTOCOL.md）
-  → 用户批准（独立于评审，不可替代）
-  → 主会话直接实施（抓取调试现场迭代；designer 串行做视觉/交互）
-  → oracle 独立只读复核（BLOCKED→修复→关闭确认，A2 实例走了 5 轮）
+  → plan-critic 正式评审（BLOCKED 必须修订后复审；轮次与四态协议见 REVIEW-PROTOCOL.md review-2）
+  → 用户批准（独立于评审，不可替代；确认卡明示本批包含/拆出项及执行模式）
+  → @implementor 协调实施（UI/CSS 由 @implementor 派 @designer 主导，并提供默认态+交互态截图供 @observer 核验；仅数据源现场抓取调试经确认后可由主会话迭代）
+  → oracle 独立只读复核（BLOCKED 必修复；PASS-PENDING-VERIFY / VERIFY-REQUIRED 须实测关闭或首屏显式申报未验证风险）
   → 用户人工验收（双击级指引）
   → 用户批准提交 → 分两笔提交（docs / feat）+ pull 合并 bot + push + workflow_dispatch 部署 + 线上验证
 ```
