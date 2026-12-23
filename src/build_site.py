@@ -1270,6 +1270,7 @@ PAGE_TPL = """<!DOCTYPE html>
   {banner}
 {cards}
 </div>
+<div id="query-view" hidden></div>
 {templates}
   <div class="foot">
 {foot}
@@ -1928,7 +1929,6 @@ def _search_scaffold() -> str:
     </div>
     <ul id="q-list" role="listbox" aria-label="候选地区" hidden></ul>
     <div id="q-status" class="q-status" role="status" aria-live="polite">搜索组件加载中…若本提示未消失，说明内联脚本未完成初始化，搜索暂不可用；下方成都默认数据不受影响。</div>
-    <div id="query-view" hidden></div>
     <noscript><div class="q-status">浏览器脚本不可用：仅显示成都默认内容；
       查询功能需启用 JavaScript（数据已内嵌本页，不联网）。</div></noscript>
   </section>"""
