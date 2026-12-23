@@ -1,0 +1,22 @@
+# 执行账本 — 11-21-ui-beautify-r2（A4.5 界面美化升级第一批）
+
+- 格式：`- <日期> | <阶段> | <agent> | <sessionID> | <结果/证据>`
+- 核账来源：task_status 全量检索（2026-12-23）；复盘文档 `C:\Users\zengw\.config\opencode\proposals\2026-12-21-workflow-postmortem-handoff.md`
+- 2026-12-21 | 缺口分析 | gap-analyst | ses_d6991dd29ffe16SGH9p7tMmiDm | 产出 research/gap-analysis.md（8 BLOCKER + 10 歧义）
+- 2026-12-21 | 计划评审 r1 | plan-critic | ses_d697f8eb9ffevzx8qkYzGU3Cro | BLOCKED（5 项 BLOCKER）
+- 2026-12-21 | 计划评审 r2 | plan-critic | ses_d697599a0ffeSLCeO8WR92fXXH | INCONCLUSIVE（未复核修订）
+- 2026-12-21 | 实施自检 | observer | ses_d6937d056ffeWNxARexpmUfRRN | 截图视觉复核 PASS
+- 2026-12-21 | 实施自检 | observer | ses_d6933940cffeFhBgxjHI6O5tMm | 窄屏修复后复核 PASS
+- 2026-12-21 | 独立只读复核 r1 | oracle | ses_d692e71f7ffe5zYpKx7xPdiEHJ | BLOCKED（2 项：B1 误含当年 28% vs 34%；C1 窄屏 8.3px < 10px）
+- 2026-12-21 | 修订 REV-2 | oracle | ses_d69247236ffesjK0k5iBPj5Igx | 复核（复盘文档记 r2 抓 REV-02 假修复：SVG 未入 .hist-scroll + 旧探针 about:blank 假通过）
+- 2026-12-21 | 修订 REV-2 | observer | ses_d69247238ffe1NHCuOQ5KSS1WC | 三档截图复核 PASS（360/900/1280）
+- 2026-12-21 | 修订 REV-3 | oracle | ses_d6920fcdeffeB6sFufFlTVxHSP | 复核（复盘文档记补 probe_scroll.py 后 CLOSE）
+- 2026-12-21 | 修订 REV-3 | observer | ses_d6920fce1ffeeU1GCYZ5AXhMHI | 三档截图复核 PASS（360/900/1280）
+- 2026-12-21 | 收尾复核 | oracle | ses_d691b1864ffeUkFFwan7Ezlws4 | REV-3 收尾复核
+- 2026-12-21 | 记忆写入 | fixer | ses_d69128de5ffeQX1cTHC3ZgPfEd | 写 mnemon 记忆：A4.5 第一批部署
+- 2026-12-21 | 记忆写入 | fixer | ses_d68e97b90ffeVLAJmOjoi4sTxE | 写 mnemon 记忆：A4.5 复盘与交接文档
+- 2026-12-21 | 上线 | 主会话 | — | 提交 367fa2f(feat)+522e9c5(docs)；workflow_dispatch run 50730052232 成功（线上 200）
+- 2026-12-21 | 回归实测 | 主会话 | — | probe_query_layout.py 实锤 A45-REV-A01（桌面查询态 .hdr 1980/2076px，标题被甩到 y=1918/2016）
+- 2026-12-23 | 布局回归修复 A45-REV-A01 | 主会话 | — | src/build_site.py：#query-view 移出 _search_scaffold() → PAGE_TPL 与 #default-view 同级；提交 37e2061；部署 run 51263544808（红灯 = Fail on pipeline error，黑龙江停服 D20 预期；bot 回写 4cf2c11 已合并）
+- 2026-12-23 | 记忆写入 | fixer | ses_d5e74438effejKOkGZH3l5TJto | mnemon insight 8ec43131-3e5c-46c5-b942-1ff25c1017ab（REV-A01 修复）
+- 本任务未调用：implementor / designer / explorer / sonic = 0 次
